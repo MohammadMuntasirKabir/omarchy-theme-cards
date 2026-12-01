@@ -21,6 +21,7 @@ An [Omarchy](https://omarchy.org/) shell plugin that turns theme and wallpaper s
 - **Exact background application** — applying a card sets that precise wallpaper and remembers it for the theme, so later theme switches restore your choice instead of cycling.
 - **Smooth transitions** — fanned-card motion, wallpaper cross-fade, staggered GUI-panel reveal, and animated color changes. All durations respect `omarchy toggle animations`.
 - **Fast and quiet** — decoded wallpapers and card rows are released when the overlay closes; no timers or animations run while it is hidden.
+- **Tolerant of new content** — theme names with spaces or unicode, spaced filenames, video wallpapers, duplicate previews, and malformed colour files are handled without breaking the picker.
 
 ## Requirements
 
@@ -99,6 +100,16 @@ Measured on the author's machine with Quickshell PID sampling:
 | Closed again | 0 ticks | returns to baseline |
 
 No growth across repeated open/close cycles.
+
+## Compatibility and testing
+
+After installing new themes or backgrounds, run:
+
+```bash
+~/.config/omarchy/plugins/rownak.theme-cards/test-compat.sh
+```
+
+It validates every card generated from your installed themes (safe names, existing files, no duplicates, well-formed colours), then runs the same helpers against an isolated temporary HOME containing theme names with spaces, spaced and video filenames, duplicate preview formats, and a deliberately broken `colors.toml`. It exits non-zero if any structural problem appears. It does not modify your real theme configuration.
 
 ## Removal
 

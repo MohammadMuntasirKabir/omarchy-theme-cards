@@ -41,8 +41,26 @@ function matching(cards, filter) {
   return out
 }
 
-function backgroundFor(cards, index) {
-  var card = cards[index]
+// A video wallpaper cannot be drawn by a still Image; fall back to the
+// theme's preview so the card and the full-screen preview never go blank.
+function isVideo(path) {
+  return /\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(String(path || ""))
+}
+
+function previewFor(card) {
   if (!card) return ""
-  return card.background || card.preview || ""
+  return isVideo(card.background) ? (card.preview || card.background) : (card.background || card.preview || "")
+}
+
+function backgroundFor(cards, index) {
+  return previewFor(cards[index])
+}
+
+// Names reach an argv element and a state-file path. The shell script already
+// vets them; mirror the check here as defence in depth.
+function validThemeName(name) {
+  var value = String(name || "")
+  if (!value || value.length > 128) return false
+  if (value.charAt(0) === "." || value.indexOf("/") !== -1 || value.indexOf("|") !== -1) return false
+  return !/[\x00-\x1f\x7f\t\n\r]/.test(value)
 }
