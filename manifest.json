@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "rownak.theme-cards",
+  "name": "Theme Cards",
+  "version": "1.0.0",
+  "author": "rownak",
+  "description": "Unified theme + wallpaper picker: a hand-held fan of cards at the bottom with a full-screen live preview and smooth transitions",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "ThemeCards.qml"
+  }
+}

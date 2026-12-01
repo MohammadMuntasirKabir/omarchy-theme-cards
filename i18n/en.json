@@ -1,0 +1,7 @@
+{
+  "themeCards.hint": "← → browse   ·   Enter apply   ·   G gui-preview   ·   Esc cancel",
+  "themeCards.filter": "Filter: %1",
+  "themeCards.applying": "Applying %1…",
+  "themeCards.guiPreview": "GUI preview · %1",
+  "themeCards.empty": "No themes found"
+}
