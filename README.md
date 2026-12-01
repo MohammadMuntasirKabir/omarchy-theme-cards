@@ -28,7 +28,7 @@ An [Omarchy](https://omarchy.org/) shell plugin that turns theme and wallpaper s
 - Omarchy Quattro (developed and tested on 4.5.0) with the Quickshell-based shell.
 - Stock shell commands: `omarchy-theme-switcher`, `omarchy-theme-set`, `omarchy-theme-bg-set`, `omarchy-menu-images`.
 - `bash`, `find`, `sort`, `cat`, `readlink`, `mkdir` (coreutils/findutils — all present on Omarchy).
-- No network access, no `sudo`, and no packages beyond a stock Omarchy install.
+- No network access, no privileged operations, and no packages beyond a stock Omarchy install.
 
 ## Installation
 
@@ -38,12 +38,8 @@ From the marketplace (once listed):
 omarchy plugin add https://github.com/MohammadMuntasirKabir/omarchy-theme-cards.git --enable
 ```
 
-Or manually:
-
-```bash
-git clone https://github.com/MohammadMuntasirKabir/omarchy-theme-cards.git \
-  ~/.config/omarchy/plugins/rownak.theme-cards
-```
+Or install manually by placing this repository at
+`~/.config/omarchy/plugins/rownak.theme-cards`.
 
 Then add the plugin id to the `plugins` array in `~/.config/omarchy/shell.json`:
 
