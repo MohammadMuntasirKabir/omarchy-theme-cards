@@ -101,6 +101,27 @@ Measured on the author's machine with Quickshell PID sampling:
 
 No growth across repeated open/close cycles.
 
+## Reliability
+
+The picker is built around Omarchy's own sources, with fallbacks for the ways those sources can fail:
+
+- If `omarchy-theme-switcher` is slow, fails, or returns no rows, theme directories are enumerated directly.
+- If `omarchy theme dir` is unavailable, the user theme and stock theme locations are checked directly.
+- Missing previews fall back to the first wallpaper; missing/corrupt wallpapers fall back to the theme preview.
+- Video wallpapers are selectable and use the theme preview image in the UI.
+- Duplicate preview formats and duplicate wallpaper paths are collapsed.
+- Malformed colour values are ignored so the GUI preview uses its fallback palette.
+- Fast theme switching queues colour lookups instead of racing them.
+- Re-opening during an apply cannot start a second apply or lose the in-flight target.
+
+Run the compatibility check after installing new content:
+
+```bash
+~/.config/omarchy/plugins/rownak.theme-cards/test-compat.sh
+```
+
+It validates all installed themes and runs the helpers against an isolated temporary HOME containing spaced names, video wallpapers, duplicate previews/backgrounds, a theme without a preview, malformed colours, and a failing theme switcher. It never modifies your real configuration.
+
 ## New themes and backgrounds
 
 Install them with Omarchy as usual (`omarchy theme install <url>` or `omarchy theme bg install`). The next time you open the picker, Omarchy's own theme and wallpaper directories are read again, so new content appears automatically — no extra setup or hooks.

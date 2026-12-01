@@ -1,12 +1,16 @@
 #!/bin/bash
-# Print the colour roles a theme ships, as key<TAB>value lines.
-# The theme path comes from Omarchy itself, so no theme discovery is done here.
+# Print the colour roles a theme ships, as key<TAB>#hex lines. Invalid values
+# are omitted so the GUI preview falls back to its built-in palette.
 slug="${1:-}"
-[[ -n $slug ]] || exit 1
+[[ -n $slug && $slug != */* && $slug != .* && ! $slug =~ [[:cntrl:]] ]] || exit 1
 
-theme_dir=$(omarchy theme dir "$slug" 2>/dev/null) || exit 1
-colors="$theme_dir/colors.toml"
-[[ -f $colors ]] || exit 0
+theme_dir=$(timeout 5 omarchy theme dir "$slug" 2>/dev/null || true)
+if [[ -z $theme_dir || ! -d $theme_dir ]]; then
+  for candidate in "$HOME/.config/omarchy/themes/$slug" "${OMARCHY_PATH:-/usr/share/omarchy}/themes/$slug"; do
+    [[ -d $candidate ]] && { theme_dir="$candidate"; break; }
+  done
+fi
+[[ -n $theme_dir && -f $theme_dir/colors.toml ]] || exit 0
 
 awk '
   /^[a-z_]+[[:space:]]*=/ {
@@ -16,6 +20,6 @@ awk '
     gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
     sub(/^"/, "", value)
     sub(/"$/, "", value)
-    print key "\t" value
+    if (value ~ /^#[0-9A-Fa-f]{3,8}$/) print key "\t" value
   }
-' "$colors"
+' "$theme_dir/colors.toml" 2>/dev/null || true

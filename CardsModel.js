@@ -41,8 +41,25 @@ function matching(cards, filter) {
   return out
 }
 
-function backgroundFor(cards, index) {
-  var card = cards[index]
+// Omarchy supports video backgrounds; a still Image cannot draw one, so the
+// card and full-screen preview use the theme preview in that case.
+function isVideo(path) {
+  return /\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(String(path || ""))
+}
+
+function previewFor(card) {
   if (!card) return ""
-  return card.background || card.preview || ""
+  return isVideo(card.background) ? (card.preview || card.background) : (card.background || card.preview || "")
+}
+
+function backgroundFor(cards, index) {
+  return previewFor(cards[index])
+}
+
+// Defence in depth before a theme name reaches an argv element or state path.
+function validThemeName(name) {
+  var value = String(name || "")
+  if (!value || value.length > 128) return false
+  if (value.charAt(0) === "." || value.indexOf("/") !== -1 || value.indexOf("|") !== -1) return false
+  return !/[\x00-\x1f\x7f]/.test(value)
 }

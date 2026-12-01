@@ -31,6 +31,8 @@ Item {
   property string filterText: ""
   property string currentThemeName: ""
   property bool applying: false
+  property int listSerial: 0
+  property bool didSelectCurrent: false
   // The GUI preview is opt-in: by default the wallpaper preview is unobstructed.
   property bool showGuiPreview: false
   property string applyingName: ""
@@ -75,7 +77,7 @@ Item {
     fadeOutTimer.stop()
     fadingOut = false
     opened = true
-    applying = false
+    // If an apply is still running, keep its guard and captured arguments.
     showGuiPreview = false
     filterText = ""
     cards = []
@@ -88,10 +90,14 @@ Item {
     aImage.opacity = 0
     bImage.opacity = 0
     guiThemeName = ""
-    applyingName = ""
-    applyingBackground = ""
+    listSerial += 1
+    didSelectCurrent = false
+    if (!applying) {
+      applyingName = ""
+      applyingBackground = ""
+    }
     currentThemeProc.running = true
-    listProc.running = true
+    startList(listSerial)
     Qt.callLater(function() {
       if (root.opened) carousel.forceActiveFocus()
     })
@@ -120,11 +126,13 @@ Item {
   }
 
   function selectCurrentTheme() {
+    if (root.didSelectCurrent) return
     var name = root.currentThemeName
     if (!name) return
     for (var i = 0; i < cards.length; i++) {
       if (cards[i].name === name) {
         selectedIndex = i
+        root.didSelectCurrent = true
         return
       }
     }
@@ -170,8 +178,12 @@ Item {
       selectedIndex = matches.length > 0 ? matches[0] : 0
     }
     syncVisible()
-    updatePreview(currentPreview())
-    syncThemeExtras()
+    if (matches.length === 0) {
+      clearPreview()
+    } else {
+      updatePreview(currentPreview())
+      syncThemeExtras()
+    }
   }
 
   // Keep the ListModel stable so delegates animate when their relative slot
@@ -212,6 +224,27 @@ Item {
     showingA = !showingA
   }
 
+  function clearPreview() {
+    previewA = ""
+    previewB = ""
+    visiblePreview = ""
+    showingA = true
+    aImage.opacity = 0
+    bImage.opacity = 0
+  }
+
+  // If a wallpaper disappears or is corrupt after listing, fall back to the
+  // theme preview instead of leaving a black full-screen image.
+  function previewImageFailed(path) {
+    if (!path || path !== visiblePreview) return
+    var card = cards[selectedIndex]
+    if (!card || !card.preview || card.preview === path) return
+    if (path === previewA) previewA = card.preview
+    else if (path === previewB) previewB = card.preview
+    else return
+    visiblePreview = card.preview
+  }
+
   // Repaint the GUI preview only when the theme (and therefore the palette)
   // actually changes; browsing wallpapers inside one theme keeps it steady.
   function syncThemeExtras() {
@@ -237,7 +270,17 @@ Item {
   }
 
   function loadPalette(name) {
+    startColors(name)
+  }
+
+  function startColors(name) {
+    if (!name) return
+    if (colorsProc.running) {
+      colorsProc.queuedTheme = name
+      return
+    }
     colorsProc.theme = name
+    colorsProc.queuedTheme = ""
     colorsProc.command = [root.scriptPath("theme-colors.sh"), name]
     colorsProc.running = true
   }
@@ -262,7 +305,7 @@ Item {
     var name = card ? card.name : ""
     var background = card ? card.background : ""
     if (applying || !name || !background) return
-    if (name.indexOf("/") !== -1) return
+    if (!CardsModel.validThemeName(name)) return
 
     applying = true
     applyingName = name
@@ -278,6 +321,16 @@ Item {
       applyThemeProc.command = ["omarchy-theme-set", name]
       applyThemeProc.running = true
     }
+  }
+
+  function startList(serial) {
+    if (listProc.running) {
+      listProc.queuedSerial = serial
+      return
+    }
+    listProc.activeSerial = serial
+    listProc.queuedSerial = 0
+    listProc.running = true
   }
 
   // ------------------------------------------------------------ processes
@@ -300,18 +353,29 @@ Item {
 
   Process {
     id: listProc
+    property int activeSerial: 0
+    property int queuedSerial: 0
     command: [root.scriptPath("list-cards.sh")]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        if (root.opened) root.loadCards(String(text || ""))
+        if (root.opened && listProc.activeSerial === root.listSerial)
+          root.loadCards(String(text || ""))
       }
+    }
+    onExited: {
+      var serial = listProc.queuedSerial
+      listProc.activeSerial = 0
+      listProc.queuedSerial = 0
+      if (serial > 0 && serial === root.listSerial)
+        root.startList(serial)
     }
   }
 
   Process {
     id: colorsProc
     property string theme: ""
+    property string queuedTheme: ""
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
@@ -326,6 +390,11 @@ Item {
         root.palette = result
         root.paletteLoadedFor = colorsProc.theme
       }
+    }
+    onExited: {
+      var next = colorsProc.queuedTheme
+      colorsProc.queuedTheme = ""
+      if (next && next === root.guiThemeName) root.startColors(next)
     }
   }
 
@@ -439,6 +508,7 @@ Item {
         cache: false
         smooth: true
         opacity: 0
+        onStatusChanged: if (status === Image.Error) root.previewImageFailed(root.previewA)
         Behavior on opacity {
           NumberAnimation {
             duration: Style.duration(260)
@@ -458,6 +528,7 @@ Item {
         cache: false
         smooth: true
         opacity: 0
+        onStatusChanged: if (status === Image.Error) root.previewImageFailed(root.previewB)
         Behavior on opacity {
           NumberAnimation {
             duration: Style.duration(260)
@@ -748,7 +819,7 @@ Item {
 
               Image {
                 anchors.fill: parent
-                source: card.cardData && card.cardData.background ? Util.fileUrl(card.cardData.background) : ""
+                source: CardsModel.previewFor(card.cardData) ? Util.fileUrl(CardsModel.previewFor(card.cardData)) : ""
                 sourceSize.width: Math.ceil(card.width * Screen.devicePixelRatio)
                 sourceSize.height: Math.ceil(card.height * Screen.devicePixelRatio)
                 fillMode: Image.PreserveAspectCrop
