@@ -262,7 +262,7 @@ Item {
     var name = card ? card.name : ""
     var background = card ? card.background : ""
     if (applying || !name || !background) return
-    if (!CardsModel.validThemeName(name)) return
+    if (name.indexOf("/") !== -1) return
 
     applying = true
     applyingName = name
@@ -748,7 +748,7 @@ Item {
 
               Image {
                 anchors.fill: parent
-                source: CardsModel.previewFor(card.cardData) ? Util.fileUrl(CardsModel.previewFor(card.cardData)) : ""
+                source: card.cardData && card.cardData.background ? Util.fileUrl(card.cardData.background) : ""
                 sourceSize.width: Math.ceil(card.width * Screen.devicePixelRatio)
                 sourceSize.height: Math.ceil(card.height * Screen.devicePixelRatio)
                 fillMode: Image.PreserveAspectCrop

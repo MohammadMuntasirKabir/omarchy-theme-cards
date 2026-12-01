@@ -21,7 +21,7 @@ An [Omarchy](https://omarchy.org/) shell plugin that turns theme and wallpaper s
 - **Exact background application** — applying a card sets that precise wallpaper and remembers it for the theme, so later theme switches restore your choice instead of cycling.
 - **Smooth transitions** — fanned-card motion, wallpaper cross-fade, staggered GUI-panel reveal, and animated color changes. All durations respect `omarchy toggle animations`.
 - **Fast and quiet** — decoded wallpapers and card rows are released when the overlay closes; no timers or animations run while it is hidden.
-- **Tolerant of new content** — theme names with spaces or unicode, spaced filenames, video wallpapers, duplicate previews, and malformed colour files are handled without breaking the picker.
+- **Only Omarchy-supported content** — themes and wallpapers come from Omarchy's own commands and directories, so anything Omarchy supports appears automatically.
 
 ## Requirements
 
@@ -84,7 +84,7 @@ Use `Shift + G` to type a capital G into the filter if needed.
 
 ## How it works
 
-`list-cards.sh` asks Omarchy's own theme switcher for its theme list, then enumerates every background in each theme (user backgrounds first, then user themes, then stock themes), de-duplicating shared names. `theme-colors.sh` reads the selected theme's `colors.toml` only while the GUI preview is visible. Applying a card uses `omarchy-theme-set` when the theme changes, followed by `omarchy-theme-bg-set` to pin the exact wallpaper, and records that choice in `~/.local/state/omarchy/theme-backgrounds/<theme>`.
+`list-cards.sh` asks Omarchy's own theme switcher for its theme list and uses `omarchy theme dir` to locate each theme, which prefers a user-installed copy. It lists only the wallpapers in the theme's `backgrounds/` folder and the user background folder Omarchy reads — nothing else. `theme-colors.sh` reads the theme's own `colors.toml` only while the GUI preview is visible. Applying a card uses `omarchy-theme-set` when the theme changes, followed by `omarchy-theme-bg-set` to pin the exact wallpaper, and records that choice in `~/.local/state/omarchy/theme-backgrounds/<theme>`.
 
 The plugin runs unsandboxed inside the Omarchy shell like any other shell plugin. It reads local theme files and state, writes only the per-theme background preference, and executes only stock Omarchy commands with validated arguments. It makes no network requests.
 
@@ -101,15 +101,9 @@ Measured on the author's machine with Quickshell PID sampling:
 
 No growth across repeated open/close cycles.
 
-## Compatibility and testing
+## New themes and backgrounds
 
-After installing new themes or backgrounds, run:
-
-```bash
-~/.config/omarchy/plugins/rownak.theme-cards/test-compat.sh
-```
-
-It validates every card generated from your installed themes (safe names, existing files, no duplicates, well-formed colours), then runs the same helpers against an isolated temporary HOME containing theme names with spaces, spaced and video filenames, duplicate preview formats, and a deliberately broken `colors.toml`. It exits non-zero if any structural problem appears. It does not modify your real theme configuration.
+Install them with Omarchy as usual (`omarchy theme install <url>` or `omarchy theme bg install`). The next time you open the picker, Omarchy's own theme and wallpaper directories are read again, so new content appears automatically — no extra setup or hooks.
 
 ## Removal
 
